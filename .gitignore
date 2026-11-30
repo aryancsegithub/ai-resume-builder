@@ -1,0 +1,28 @@
+# Environment & Secrets (NEVER commit real API keys)
+.env
+.env.*
+!.env.example
+frontend/.env.local
+
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+backend/dist/
+frontend/.next/
+frontend/out/
+
+# Local databases, logs & uploads
+backend/data/
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+
+# OS files
+.DS_Store
