@@ -7,9 +7,25 @@ import apiRouter from './routes/api';
 export function createApp() {
   const app = express();
   app.use(helmet());
+  const allowedOrigins = config.frontendUrl
+    .split(',')
+    .map((u) => u.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: config.frontendUrl,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const clean = origin.replace(/\/$/, '');
+        if (
+          allowedOrigins.includes(clean) ||
+          clean === 'http://localhost:3000' ||
+          clean.endsWith('.vercel.app')
+        ) {
+          return callback(null, true);
+        }
+        return callback(new Error(`CORS blocked for origin: ${origin}`));
+      },
       credentials: true,
     })
   );
