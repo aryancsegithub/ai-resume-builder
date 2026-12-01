@@ -1,4 +1,8 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    ? 'https://ai-resume-builder-rxn2.onrender.com/api'
+    : 'http://localhost:4000/api');
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
