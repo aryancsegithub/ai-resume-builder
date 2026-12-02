@@ -52,7 +52,7 @@ export const config: AppConfig = {
   sqlitePath: process.env.SQLITE_PATH || path.resolve(process.cwd(), 'data/app.db'),
   redisUrl: process.env.REDIS_URL || '',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'text-embedding-004',
   quota: {
     rpmLimit: intEnv('GEMINI_RPM_LIMIT', 15),
