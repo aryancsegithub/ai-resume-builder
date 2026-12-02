@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env';
+import { db } from '../db/database';
 import { User, UserRole } from '../types';
 
 export interface AuthenticatedRequest extends Request {
@@ -21,7 +22,7 @@ export function signToken(user: User): string {
   );
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
   const tokenFromQuery = typeof req.query.token === 'string' ? req.query.token : undefined;
   const token = header?.startsWith('Bearer ') ? header.slice(7) : tokenFromQuery;
@@ -33,7 +34,12 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
   try {
     const decoded = jwt.verify(token, config.jwtSecret) as User;
-    req.user = decoded;
+    const existing = await db.findUserById(decoded.id);
+    if (!existing) {
+      res.status(401).json({ error: 'Session expired after server restart. Please reconnect.' });
+      return;
+    }
+    req.user = existing;
     next();
   } catch {
     res.status(401).json({ error: 'Invalid or expired token' });

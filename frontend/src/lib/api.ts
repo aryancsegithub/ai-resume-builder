@@ -22,7 +22,7 @@ export function setToken(token: string | null): void {
   else localStorage.removeItem('tf_token');
 }
 
-export async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiFetch<T = any>(path: string, init: RequestInit = {}, retryAuth = true): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers || {});
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -34,6 +34,22 @@ export async function apiFetch<T = any>(path: string, init: RequestInit = {}): P
     ...init,
     headers,
   });
+
+  if (res.status === 401 && retryAuth && path !== '/auth/demo' && path !== '/auth/login') {
+    setToken(null);
+    try {
+      const demoRes = await fetch(`${API_BASE}/auth/demo`, { method: 'POST' });
+      if (demoRes.ok) {
+        const demoData = await demoRes.json();
+        if (demoData?.token) {
+          setToken(demoData.token);
+          return apiFetch<T>(path, init, false);
+        }
+      }
+    } catch {
+      // fall through to normal error handling
+    }
+  }
 
   if (!res.ok) {
     let errMsg = `Request failed (${res.status})`;
