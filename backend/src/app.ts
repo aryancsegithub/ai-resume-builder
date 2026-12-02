@@ -36,6 +36,14 @@ export function createApp() {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'TalentForge AI Backend',
+      status: 'ok',
+      health: '/api/health',
+    });
+  });
+
   app.use('/api', apiRouter);
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
