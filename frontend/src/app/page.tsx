@@ -30,41 +30,57 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>('home');
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [connecting, setConnecting] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     const initAuth = async () => {
+      setConnecting(true);
+      setAuthError(null);
       try {
         const existing = getToken();
         if (existing) {
           const me = await apiFetch<{ user: UserInfo }>('/auth/me');
           setUser(me.user);
           setAuthReady(true);
+          setConnecting(false);
           return;
         }
       } catch {
         setToken(null);
       }
 
-      // Auto-initialize demo workspace session (retry once if Render free tier is waking up)
-      for (let attempt = 0; attempt < 2; attempt++) {
+      // Auto-initialize demo workspace session (retries to handle Render free-tier cold starts)
+      for (let attempt = 0; attempt < 5; attempt++) {
         try {
           const demo = await apiFetch<{ user: UserInfo; token: string }>('/auth/demo', { method: 'POST' });
           setToken(demo.token);
           setUser(demo.user);
+          setAuthError(null);
           break;
-        } catch {
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 3000));
+        } catch (err: any) {
+          setAuthError(err?.message || 'Waking up backend...');
+          if (attempt < 4) await new Promise((r) => setTimeout(r, 4000));
         }
       }
+      setConnecting(false);
       setAuthReady(true);
     };
     void initAuth();
   }, []);
 
   const handleDemoReconnect = async () => {
-    const demo = await apiFetch<{ user: UserInfo; token: string }>('/auth/demo', { method: 'POST' });
-    setToken(demo.token);
-    setUser(demo.user);
+    setConnecting(true);
+    setAuthError(null);
+    try {
+      const demo = await apiFetch<{ user: UserInfo; token: string }>('/auth/demo', { method: 'POST' });
+      setToken(demo.token);
+      setUser(demo.user);
+    } catch (err: any) {
+      setAuthError(err?.message || 'Connection failed');
+    } finally {
+      setConnecting(false);
+    }
   };
 
   const navItems: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
@@ -127,9 +143,10 @@ export default function Page() {
             ) : (
               <button
                 onClick={handleDemoReconnect}
-                className="rounded-xl bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800"
+                disabled={connecting}
+                className="rounded-xl bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
               >
-                Connect Workspace
+                {connecting ? 'Connecting...' : 'Connect Workspace'}
               </button>
             )}
           </div>
@@ -137,11 +154,16 @@ export default function Page() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {authError && !user && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+            Backend status: {authError} (Render free tier may take ~30s to wake up on first visit.)
+          </div>
+        )}
         {tab === 'home' && <LandingSection onNavigate={(t) => setTab(t)} />}
-        {tab === 'builder' && <ResumeBuilder />}
-        {tab === 'ats' && <AtsChecker />}
-        {tab === 'bulk' && <BulkDashboard />}
-        {tab === 'rag' && <RagSearch />}
+        {tab === 'builder' && <ResumeBuilder key={`builder-${user?.id || 'anon'}`} />}
+        {tab === 'ats' && <AtsChecker key={`ats-${user?.id || 'anon'}`} />}
+        {tab === 'bulk' && <BulkDashboard key={`bulk-${user?.id || 'anon'}`} />}
+        {tab === 'rag' && <RagSearch key={`rag-${user?.id || 'anon'}`} />}
       </main>
     </div>
   );
