@@ -45,16 +45,18 @@ export default function Page() {
         setToken(null);
       }
 
-      // Auto-initialize demo workspace session if backend is running
-      try {
-        const demo = await apiFetch<{ user: UserInfo; token: string }>('/auth/demo', { method: 'POST' });
-        setToken(demo.token);
-        setUser(demo.user);
-      } catch {
-        // Backend might not be running yet
-      } finally {
-        setAuthReady(true);
+      // Auto-initialize demo workspace session (retry once if Render free tier is waking up)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const demo = await apiFetch<{ user: UserInfo; token: string }>('/auth/demo', { method: 'POST' });
+          setToken(demo.token);
+          setUser(demo.user);
+          break;
+        } catch {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 3000));
+        }
       }
+      setAuthReady(true);
     };
     void initAuth();
   }, []);

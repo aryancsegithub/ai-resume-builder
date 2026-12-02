@@ -1,8 +1,15 @@
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? 'https://ai-resume-builder-rxn2.onrender.com/api'
-    : 'http://localhost:4000/api');
+function resolveApiBase(): string {
+  const envUrl = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+    if (!envUrl || envUrl.includes('localhost')) {
+      return 'https://ai-resume-builder-rxn2.onrender.com/api';
+    }
+    return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
+  }
+  return envUrl ? (envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`) : 'http://localhost:4000/api';
+}
+
+export const API_BASE = resolveApiBase();
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;

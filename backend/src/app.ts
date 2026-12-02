@@ -6,7 +6,11 @@ import apiRouter from './routes/api';
 
 export function createApp() {
   const app = express();
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   const allowedOrigins = config.frontendUrl
     .split(',')
     .map((u) => u.trim().replace(/\/$/, ''))
