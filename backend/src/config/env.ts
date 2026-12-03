@@ -53,7 +53,7 @@ export const config: AppConfig = {
   redisUrl: process.env.REDIS_URL || '',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'text-embedding-004',
+  geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001',
   quota: {
     rpmLimit: intEnv('GEMINI_RPM_LIMIT', 15),
     rpdLimit: intEnv('GEMINI_RPD_LIMIT', 1500),

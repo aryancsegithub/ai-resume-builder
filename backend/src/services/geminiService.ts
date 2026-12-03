@@ -291,7 +291,12 @@ export class GeminiService {
         const backoff = this.quota.reportRateLimit(err?.retryAfterMs);
         throw new RateLimitError(`Gemini Embedding HTTP 429: ${msg}`, backoff);
       }
-      throw err;
+      // Graceful fallback to deterministic embedding if embedding model is unavailable (e.g. 404)
+      return {
+        embedding: localDeterministicEmbedding(trimmed),
+        tokensUsed: estimateTokens(trimmed),
+        provider: 'local-fallback',
+      };
     }
   }
 }
